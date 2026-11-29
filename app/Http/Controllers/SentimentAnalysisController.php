@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\SentimentAnalysisService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,10 +24,7 @@ class SentimentAnalysisController extends Controller
         }
 
         if ($user && $user->role === 'caregiver') {
-            return $query->where(function ($q) use ($user) {
-                $q->where('cv.caregiver_id', $user->id)
-                  ->orWhere('ep.assigned_caregiver_id', $user->id);
-            });
+            return $query->where('cv.caregiver_id', $user->id);
         }
 
         return $query->where('ep.created_by', Auth::id());
@@ -36,6 +34,11 @@ class SentimentAnalysisController extends Controller
     {
         $user = Auth::user();
         $isAdmin = $user && $user->role === 'admin';
+        $isCaregiver = $user && $user->role === 'caregiver';
+
+        // Ensure all notes (especially historical 0.0 fallback records) have accurate VADER polarity scores
+        app(SentimentAnalysisService::class)->ensureVisitsScored($isCaregiver ? $user->id : null);
+
         $query = $this->resultsQuery();
 
         if ($request->filled('classification') &&
@@ -75,7 +78,7 @@ class SentimentAnalysisController extends Controller
         $results = (clone $query)
             ->select($selectColumns)
             ->orderByDesc('cv.visit_date')
-            ->limit(100)
+            ->limit(200)
             ->get();
 
         $last48HoursAverage = $this->resultsQuery()
@@ -126,6 +129,7 @@ class SentimentAnalysisController extends Controller
 
         return view('sentiment.index', [
             'isAdmin' => $isAdmin,
+            'isCaregiver' => $isCaregiver,
             'results' => $results,
             'averageScore' => $last48HoursAverage === null ? null : round((float) $last48HoursAverage, 2),
             'distribution' => $distribution,
@@ -142,6 +146,9 @@ class SentimentAnalysisController extends Controller
     {
         $user = Auth::user();
         $isAdmin = $user && $user->role === 'admin';
+        $isCaregiver = $user && $user->role === 'caregiver';
+
+        app(SentimentAnalysisService::class)->ensureVisitsScored($isCaregiver ? $user->id : null);
 
         $selectColumns = [
             'cv.visit_date',

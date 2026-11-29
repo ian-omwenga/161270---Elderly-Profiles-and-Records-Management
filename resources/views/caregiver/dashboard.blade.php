@@ -33,11 +33,11 @@
 .cg-table-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03); }
 .cg-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
 .cg-table th { background: #f8fafc; padding: 14px 18px; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; }
-.cg-table td { padding: 14px 18px; border-bottom: 1px solid #f1f5f9; color: #334155; }
+.cg-table td { padding: 14px 18px; border-bottom: 1px solid #f1f5f9; color: #334155; vertical-align: middle; }
 .cg-table tr:hover td { background: #f8fafc; }
-.cg-pill-pos { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; background: #dcfce7; color: #15803d; }
-.cg-pill-neu { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; background: #f1f5f9; color: #475569; }
-.cg-pill-neg { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; background: #fee2e2; color: #b91c1c; }
+.cg-pill-pos { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; background: #dcfce7; color: #15803d; display: inline-block; }
+.cg-pill-neu { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; background: #f1f5f9; color: #475569; display: inline-block; }
+.cg-pill-neg { padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 800; background: #fee2e2; color: #b91c1c; display: inline-block; }
 </style>
 
 <div class="cg-container">
@@ -116,10 +116,10 @@
                 </div>
 
                 <div class="cg-elder-actions">
-                    <a href="{{ route('visits.create', $elder->id) }}" class="cg-btn-visit">
+                    <a href="{{ route('visits.create', $elder->id, false) }}" class="cg-btn-visit">
                         + Record Visit
                     </a>
-                    <a href="{{ route('elder.show', $elder->id) }}" class="cg-btn-view">
+                    <a href="{{ route('elder.show', $elder->id, false) }}" class="cg-btn-view">
                         View Profile
                     </a>
                 </div>
@@ -131,11 +131,11 @@
         @endforelse
     </div>
 
-    <!-- Recent Care Visits by Caregiver -->
+    <!-- All Issued Notes & VADER Sentiment Polarity -->
     <div class="cg-section-title">
-        <span>Recent Visit Logs & VADER Sentiment Feedback</span>
-        <a href="{{ route('sentiment.index') }}" style="font-size:12px; font-weight:700; color:#2563eb; text-decoration:none;">
-            View Detailed Sentiment Analytics →
+        <span>Issued Visit Notes & VADER Sentiment Polarity</span>
+        <a href="{{ route('sentiment.index', [], false) }}" style="font-size:12px; font-weight:700; color:#2563eb; text-decoration:none;">
+            View Full Sentiment Insights →
         </a>
     </div>
 
@@ -151,13 +151,19 @@
                         <th>Date & Time</th>
                         <th>Elder Name</th>
                         <th>Tasks Performed</th>
-                        <th>VADER Sentiment</th>
-                        <th>Observation Snippet</th>
+                        <th>Issued Caregiver Note</th>
+                        <th>VADER Polarity</th>
+                        <th>Polarity Score</th>
                         <th>Action</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($myVisits as $visit)
+                        @php
+                            $sr = $visit->sentimentResult;
+                            $class = $sr ? $sr->classification : 'neutral';
+                            $compound = $sr ? (float) $sr->compound_score : 0.0;
+                        @endphp
                         <tr>
                             <td>
                                 <strong>{{ $visit->visit_date ? $visit->visit_date->format('M d, Y') : 'N/A' }}</strong>
@@ -170,29 +176,26 @@
                             </td>
                             <td>
                                 <span style="font-size:12px; color:#475569;">
-                                    {{ \Illuminate\Support\Str::limit($visit->tasks_completed ?? 'Routine check', 35) }}
+                                    {{ \Illuminate\Support\Str::limit($visit->tasks_completed ?? 'Routine check', 40) }}
+                                </span>
+                            </td>
+                            <td style="max-width: 340px;">
+                                <span style="font-size:12.5px; color:#334155; line-height:1.5; display:block;">
+                                    "{{ $visit->visit_note ?: 'No notes recorded.' }}"
                                 </span>
                             </td>
                             <td>
-                                @if($visit->sentimentResult)
-                                    @php $class = $visit->sentimentResult->classification; @endphp
-                                    <span class="cg-pill-{{ substr($class, 0, 3) }}">
-                                        {{ ucfirst($class) }} ({{ $visit->sentimentResult->compound_score }})
-                                    </span>
-                                    @if($visit->sentimentResult->flagged)
-                                        <span title="Flagged for family review" style="color:#b91c1c; font-weight:800; margin-left:4px;">⚠️</span>
-                                    @endif
-                                @else
-                                    <span class="cg-pill-neu">Pending</span>
-                                @endif
-                            </td>
-                            <td>
-                                <span style="font-size:12px; color:#64748b;">
-                                    "{{ \Illuminate\Support\Str::limit($visit->visit_note ?? 'No notes recorded.', 55) }}"
+                                <span class="cg-pill-{{ substr($class, 0, 3) }}">
+                                    {{ ucfirst($class) }}
                                 </span>
                             </td>
                             <td>
-                                <a href="{{ route('visits.index', $visit->elder_id) }}" style="color:#2563eb; font-weight:700; text-decoration:none; font-size:12px;">
+                                <strong style="font-family:monospace; font-size:13px; color:{{ $compound <= -0.05 ? '#b91c1c' : ($compound >= 0.05 ? '#15803d' : '#334155') }};">
+                                    {{ ($compound > 0 ? '+' : '') . number_format($compound, 4) }}
+                                </strong>
+                            </td>
+                            <td>
+                                <a href="{{ route('visits.index', $visit->elder_id, false) }}" style="color:#2563eb; font-weight:700; text-decoration:none; font-size:12px;">
                                     History →
                                 </a>
                             </td>

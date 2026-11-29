@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CareVisit;
 use App\Models\ElderProfile;
+use App\Services\SentimentAnalysisService;
 use Illuminate\Support\Facades\Auth;
 
 class CaregiverDashboardController extends Controller
@@ -12,6 +13,9 @@ class CaregiverDashboardController extends Controller
     {
         /** @var \App\Models\User $caregiver */
         $caregiver = Auth::user();
+
+        // Ensure all notes issued by this caregiver have accurate VADER polarity scores
+        app(SentimentAnalysisService::class)->ensureVisitsScored($caregiver->id);
 
         // Elders assigned specifically to this caregiver ONLY
         $query = ElderProfile::with(['medicationList', 'allergyList']);
@@ -25,12 +29,11 @@ class CaregiverDashboardController extends Controller
         $myVisits = CareVisit::where('caregiver_id', $caregiver->id)
             ->with(['elder', 'sentimentResult'])
             ->orderByDesc('visit_date')
-            ->limit(10)
             ->get();
 
         $stats = [
             'total_assigned_elders' => $assignedElders->count(),
-            'visits_conducted' => CareVisit::where('caregiver_id', $caregiver->id)->count(),
+            'visits_conducted' => $myVisits->count(),
             'visits_this_week' => CareVisit::where('caregiver_id', $caregiver->id)
                 ->where('visit_date', '>=', now()->startOfWeek())
                 ->count(),
