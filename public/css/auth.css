@@ -36,46 +36,60 @@ a:hover {
 /* Auth Viewport Split Layout */
 .auth-viewport {
     display: flex;
+    align-items: stretch;
     min-height: 100vh;
-    width: 100vw;
+    width: 100%;
     background-color: var(--auth-bg-left);
     overflow-x: hidden;
 }
 
-/* Left Form Column (Positioned in the white/cream space) */
+/* Left Form Column (Balanced & centered in the warm cream space) */
 .auth-form-column {
-    flex: 0 0 min(100%, 500px);
-    width: min(100%, 500px);
+    flex: 1 1 54%;
+    min-width: 0;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 40px clamp(24px, 4vw, 52px);
+    align-items: center;
+    padding: 40px clamp(24px, 5vw, 64px);
     background: var(--auth-bg-left);
     position: relative;
     z-index: 10;
-    box-shadow: 12px 0 35px rgba(15, 23, 42, 0.04);
+    box-shadow: 12px 0 35px rgba(15, 23, 42, 0.05);
 }
 
-/* Right Visual Column (Elder portrait image) */
+/* Right Visual Column (Proportioned specifically to fit vertical portrait accurately) */
 .auth-visual-column {
-    flex: 1;
-    min-height: 100vh;
-    background: #f6f5ef url('../images/auth-bg.jpg?v=2') no-repeat center center;
+    flex: 0 0 min(46vw, 88vh);
+    width: min(46vw, 88vh);
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    background: #e5e5e0 url('../images/auth-bg.jpg?v=3') no-repeat center 20%;
     background-size: cover;
-    position: relative;
+    overflow: hidden;
 }
 
-/* Subtle gradient blending left into the photo seamlessly */
+.auth-visual-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+/* Subtle edge transition between form panel and portrait */
 .auth-visual-column::before {
     content: '';
     position: absolute;
     top: 0;
     left: 0;
     bottom: 0;
-    width: 60px;
-    background: linear-gradient(to right, var(--auth-bg-left), transparent);
+    width: 18px;
+    background: linear-gradient(to right, rgba(247, 246, 241, 0.45), transparent);
     pointer-events: none;
+    z-index: 2;
 }
 
 /* Form Container */
@@ -296,7 +310,7 @@ a:hover {
 /* Mobile Responsive */
 @media (max-width: 900px) {
     .auth-viewport {
-        background: #f6f5ef url('../images/auth-bg.jpg?v=2') no-repeat center center / cover;
+        background: #f6f5ef url('../images/auth-bg.jpg?v=3') no-repeat center 20% / cover;
         position: relative;
     }
 

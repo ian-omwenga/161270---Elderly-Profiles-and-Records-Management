@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Sign In | ElderCare</title>
-    <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/auth.css') }}?v=3">
 </head>
 <body>
 <div class="auth-viewport">
@@ -104,8 +104,10 @@
         </div>
     </main>
 
-    <!-- Right Visual Panel (Elder & Caregiver image) -->
-    <div class="auth-visual-column" aria-hidden="true"></div>
+    <!-- Right Visual Panel (Elder portrait image) -->
+    <div class="auth-visual-column" aria-hidden="true">
+        <img class="auth-visual-img" src="{{ asset('images/auth-bg.jpg') }}?v=3" alt="ElderCare Portrait">
+    </div>
 
 </div>
 </body>
