@@ -10,17 +10,33 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SentimentAnalysisController extends Controller
 {
-    private function familyResultsQuery()
+    private function resultsQuery()
     {
-        return DB::table('sentiment_results as sr')
+        $user = Auth::user();
+        $query = DB::table('sentiment_results as sr')
             ->join('care_visits as cv', 'cv.id', '=', 'sr.visit_id')
             ->join('elder_profiles as ep', 'ep.id', '=', 'cv.elder_id')
-            ->where('ep.created_by', Auth::id());
+            ->leftJoin('users as cg', 'cg.id', '=', 'cv.caregiver_id');
+
+        if ($user && $user->role === 'admin') {
+            return $query;
+        }
+
+        if ($user && $user->role === 'caregiver') {
+            return $query->where(function ($q) use ($user) {
+                $q->where('cv.caregiver_id', $user->id)
+                  ->orWhere('ep.assigned_caregiver_id', $user->id);
+            });
+        }
+
+        return $query->where('ep.created_by', Auth::id());
     }
 
     public function index(Request $request)
     {
-        $query = $this->familyResultsQuery();
+        $user = Auth::user();
+        $isAdmin = $user && $user->role === 'admin';
+        $query = $this->resultsQuery();
 
         if ($request->filled('classification') &&
             in_array($request->query('classification'), ['positive', 'neutral', 'negative'], true)) {
@@ -35,30 +51,38 @@ class SentimentAnalysisController extends Controller
             $query->whereDate('cv.visit_date', '<=', $request->query('to'));
         }
 
+        $selectColumns = [
+            'sr.id',
+            'sr.compound_score',
+            'sr.positive_score',
+            'sr.neutral_score',
+            'sr.negative_score',
+            'sr.classification',
+            'sr.flagged',
+            'sr.created_at as analyzed_at',
+            'cv.id as visit_id',
+            'cv.visit_date',
+            'ep.full_name as elder_name',
+            'cg.name as caregiver_name',
+            'cg.email as caregiver_email',
+        ];
+
+        // Privacy enforcement: admins cannot read raw clinical note text
+        if (!$isAdmin) {
+            $selectColumns[] = 'cv.visit_note';
+        }
+
         $results = (clone $query)
-            ->select([
-                'sr.id',
-                'sr.compound_score',
-                'sr.positive_score',
-                'sr.neutral_score',
-                'sr.negative_score',
-                'sr.classification',
-                'sr.flagged',
-                'sr.created_at as analyzed_at',
-                'cv.id as visit_id',
-                'cv.visit_date',
-                'cv.visit_note',
-                'ep.full_name as elder_name',
-            ])
+            ->select($selectColumns)
             ->orderByDesc('cv.visit_date')
             ->limit(100)
             ->get();
 
-        $last48HoursAverage = $this->familyResultsQuery()
+        $last48HoursAverage = $this->resultsQuery()
             ->where('cv.visit_date', '>=', now()->subHours(48))
             ->avg('sr.compound_score');
 
-        $distributionRows = $this->familyResultsQuery()
+        $distributionRows = $this->resultsQuery()
             ->select('sr.classification', DB::raw('COUNT(*) as total'))
             ->groupBy('sr.classification')
             ->get()
@@ -70,7 +94,7 @@ class SentimentAnalysisController extends Controller
             'negative' => (int) ($distributionRows['negative']->total ?? 0),
         ];
 
-        $trendRows = $this->familyResultsQuery()
+        $trendRows = $this->resultsQuery()
             ->whereDate('cv.visit_date', '>=', now()->subDays(6)->toDateString())
             ->selectRaw('DATE(cv.visit_date) as day, AVG(sr.compound_score) as average_score')
             ->groupByRaw('DATE(cv.visit_date)')
@@ -88,20 +112,20 @@ class SentimentAnalysisController extends Controller
                 : null;
         }
 
-        $flaggedCount = $this->familyResultsQuery()
+        $flaggedCount = $this->resultsQuery()
             ->where('sr.flagged', true)
             ->count();
 
-        $latestAnalysis = $this->familyResultsQuery()
+        $latestAnalysis = $this->resultsQuery()
             ->orderByDesc('sr.created_at')
             ->value('sr.created_at');
 
-        $unreadAlerts = DB::table('alerts')
-            ->where('family_user_id', Auth::id())
-            ->where('is_read', false)
-            ->count();
+        $unreadAlerts = $isAdmin
+            ? DB::table('alerts')->where('is_read', false)->count()
+            : DB::table('alerts')->where('family_user_id', Auth::id())->where('is_read', false)->count();
 
         return view('sentiment.index', [
+            'isAdmin' => $isAdmin,
             'results' => $results,
             'averageScore' => $last48HoursAverage === null ? null : round((float) $last48HoursAverage, 2),
             'distribution' => $distribution,
@@ -116,44 +140,79 @@ class SentimentAnalysisController extends Controller
 
     public function export(): StreamedResponse
     {
-        $rows = $this->familyResultsQuery()
-            ->select([
-                'cv.visit_date',
-                'ep.full_name as elder_name',
-                'cv.visit_note',
-                'sr.compound_score',
-                'sr.positive_score',
-                'sr.neutral_score',
-                'sr.negative_score',
-                'sr.classification',
-                'sr.flagged',
-                'sr.created_at as analyzed_at',
-            ])
+        $user = Auth::user();
+        $isAdmin = $user && $user->role === 'admin';
+
+        $selectColumns = [
+            'cv.visit_date',
+            'ep.full_name as elder_name',
+            'cg.name as caregiver_name',
+            'sr.compound_score',
+            'sr.positive_score',
+            'sr.neutral_score',
+            'sr.negative_score',
+            'sr.classification',
+            'sr.flagged',
+            'sr.created_at as analyzed_at',
+        ];
+
+        if (!$isAdmin) {
+            $selectColumns[] = 'cv.visit_note';
+        }
+
+        $rows = $this->resultsQuery()
+            ->select($selectColumns)
             ->orderByDesc('cv.visit_date')
             ->get();
 
-        return response()->streamDownload(function () use ($rows) {
+        return response()->streamDownload(function () use ($rows, $isAdmin) {
             $output = fopen('php://output', 'w');
-            fputcsv($output, [
-                'Visit date', 'Elder', 'Visit note', 'Compound score',
-                'Positive score', 'Neutral score', 'Negative score',
-                'Classification', 'Flagged', 'Analysed at',
-            ]);
 
-            foreach ($rows as $row) {
+            if ($isAdmin) {
                 fputcsv($output, [
-                    $row->visit_date,
-                    $row->elder_name,
-                    $row->visit_note,
-                    $row->compound_score,
-                    $row->positive_score,
-                    $row->neutral_score,
-                    $row->negative_score,
-                    $row->classification,
-                    $row->flagged ? 'Yes' : 'No',
-                    $row->analyzed_at,
+                    'Visit date', 'Elder', 'Caregiver', 'Compound score',
+                    'Positive score', 'Neutral score', 'Negative score',
+                    'Classification', 'Flagged', 'Analysed at',
                 ]);
+
+                foreach ($rows as $row) {
+                    fputcsv($output, [
+                        $row->visit_date,
+                        $row->elder_name,
+                        $row->caregiver_name ?? 'Assigned Caregiver',
+                        $row->compound_score,
+                        $row->positive_score,
+                        $row->neutral_score,
+                        $row->negative_score,
+                        $row->classification,
+                        $row->flagged ? 'Yes' : 'No',
+                        $row->analyzed_at,
+                    ]);
+                }
+            } else {
+                fputcsv($output, [
+                    'Visit date', 'Elder', 'Caregiver', 'Visit note', 'Compound score',
+                    'Positive score', 'Neutral score', 'Negative score',
+                    'Classification', 'Flagged', 'Analysed at',
+                ]);
+
+                foreach ($rows as $row) {
+                    fputcsv($output, [
+                        $row->visit_date,
+                        $row->elder_name,
+                        $row->caregiver_name ?? 'Assigned Caregiver',
+                        $row->visit_note ?? '',
+                        $row->compound_score,
+                        $row->positive_score,
+                        $row->neutral_score,
+                        $row->negative_score,
+                        $row->classification,
+                        $row->flagged ? 'Yes' : 'No',
+                        $row->analyzed_at,
+                    ]);
+                }
             }
+
             fclose($output);
         }, 'eldercare-sentiment-report.csv', [
             'Content-Type' => 'text/csv',

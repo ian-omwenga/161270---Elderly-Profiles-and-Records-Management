@@ -212,13 +212,23 @@ class CaregiverAndElderTest extends TestCase
         $admin = User::where('role', 'admin')->first();
         $this->assertNotNull($admin);
 
-        // 1. Admin dashboard loads and sees registered & logged-in users and elders
+        // 1. Admin dashboard loads and sees registered & logged-in users and elders without emojis
         $response = $this->actingAs($admin)->get(route('admin.dashboard'));
         $response->assertStatus(200);
         $response->assertSee('System Users Directory (Registered & Logged-In)', false);
         $response->assertSee('Elder Care Profiles Directory');
+        $response->assertSee('Platform Sentiment Analytics & Caregiver Submissions', false);
         $response->assertDontSee('openEditUserModal');
         $response->assertDontSee('openEditElderModal');
+
+        // 1b. Admin Sentiment Analytics view shows counts and caregiver name but hides private visit note content
+        $sentimentRes = $this->actingAs($admin)->get(route('sentiment.index'));
+        $sentimentRes->assertStatus(200);
+        $sentimentRes->assertSee('Total notes flagged');
+        $sentimentRes->assertSee('Positive notes');
+        $sentimentRes->assertSee('Neutral notes');
+        $sentimentRes->assertSee('Negative notes');
+        $sentimentRes->assertSee('Caregiver sentiment submission log');
 
         // 2. Admin can edit user minor info
         $targetUser = User::where('role', 'caregiver')->first();

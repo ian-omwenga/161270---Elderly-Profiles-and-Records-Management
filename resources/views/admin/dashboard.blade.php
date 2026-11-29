@@ -13,7 +13,7 @@
 .adm-kpi-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.02); }
 .adm-kpi-card small { display: block; font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
 .adm-kpi-card strong { font: 800 28px 'Manrope', sans-serif; color: #0f172a; }
-.adm-kpi-card p { margin: 4px 0 0; font-size: 11px; color: #16a34a; font-weight: 700; }
+.adm-kpi-card p { margin: 4px 0 0; font-size: 11px; color: #16a34a; font-weight: 700; display: flex; align-items: center; gap: 6px; }
 
 /* Tabs */
 .adm-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; flex-wrap: wrap; }
@@ -26,7 +26,7 @@
 /* Filter Bar & Search */
 .adm-filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; padding: 12px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; }
 .adm-filter-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-.adm-filter-pill { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+.adm-filter-pill { background: #ffffff; border: 1px solid #cbd5e1; color: #475569; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
 .adm-filter-pill:hover { background: #f1f5f9; color: #0f172a; }
 .adm-filter-pill.active { background: #2563eb; color: #ffffff; border-color: #2563eb; }
 .adm-search-input { padding: 8px 14px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 12.5px; color: #0f172a; background: #ffffff; min-width: 240px; outline: none; }
@@ -44,6 +44,13 @@
 .role-caregiver { background: #fef3c7; color: #b45309; }
 .role-admin { background: #fee2e2; color: #b91c1c; }
 
+/* Sentiment & Privacy Badges */
+.adm-sent-badge { padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 800; text-transform: uppercase; display: inline-block; }
+.sent-positive { background: #dcfce7; color: #15803d; }
+.sent-neutral { background: #f1f5f9; color: #475569; }
+.sent-negative { background: #fee2e2; color: #b91c1c; }
+.adm-privacy-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0; color: #64748b; font-size: 11.5px; font-weight: 600; font-style: italic; }
+
 /* Session Status Badges */
 .adm-session-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; }
 .session-online { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
@@ -53,7 +60,7 @@
 .session-offline .session-dot { background: #94a3b8; }
 
 /* Action Buttons */
-.btn-action { display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700; text-decoration: none; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; font-family: inherit; }
+.btn-action { display: inline-flex; align-items: center; gap: 5px; padding: 6px 13px; border-radius: 8px; font-size: 11.5px; font-weight: 700; text-decoration: none; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; font-family: inherit; }
 .btn-delete { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
 .btn-delete:hover { background: #fee2e2; color: #b91c1c; }
 .btn-view { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
@@ -86,6 +93,9 @@
             <p>System Administrator Console · View and manage all registered & logged-in users and elder care profiles</p>
         </div>
         <div style="display:flex; gap:10px;">
+            <a href="{{ route('sentiment.index', [], false) }}" class="btn-action btn-view" style="padding:10px 16px; border-radius:10px;">
+                Sentiment Analytics Overview
+            </a>
             <button type="button" onclick="window.print()" class="btn-action btn-neutral" style="padding:10px 16px; border-radius:10px;">
                 Export System Report
             </button>
@@ -107,7 +117,7 @@
         <div class="adm-kpi-card">
             <small>Registered & Logged-In Users</small>
             <strong>{{ $totalUsers }}</strong>
-            <p>🟢 {{ $loggedInCount ?? 1 }} Logged In · {{ $totalCaregivers }} Caregivers · {{ $totalFamilies }} Families</p>
+            <p><span class="session-dot" style="background:#16a34a;"></span> {{ $loggedInCount ?? 1 }} Logged In · {{ $totalCaregivers }} Caregivers · {{ $totalFamilies }} Families</p>
         </div>
         <div class="adm-kpi-card">
             <small>Total Elders Registered</small>
@@ -115,9 +125,9 @@
             <p>Active Patient Care Profiles</p>
         </div>
         <div class="adm-kpi-card">
-            <small>Avg. Sentiment Polarity</small>
-            <strong>{{ $avgSentimentPercent }}%</strong>
-            <p>Lexicon-scored across visit logs</p>
+            <small>Flagged Care Notes</small>
+            <strong style="color: {{ ($flaggedNotesCount ?? 0) > 0 ? '#b91c1c' : '#0f172a' }};">{{ $flaggedNotesCount ?? 0 }}</strong>
+            <p style="color:#64748b;">{{ $positiveNotesCount ?? 0 }} Positive · {{ $neutralNotesCount ?? 0 }} Neutral · {{ $negativeNotesCount ?? 0 }} Negative</p>
         </div>
         <div class="adm-kpi-card">
             <small>Unresolved Alerts</small>
@@ -129,15 +139,15 @@
     <!-- Navigation Tabs -->
     <div class="adm-tabs">
         <button type="button" class="adm-tab-btn active" onclick="switchAdTab('tab-users', this)">
-            <span>👥 Registered & Logged-In Users</span>
+            <span>Registered & Logged-In Users</span>
             <span class="adm-tab-badge">{{ $totalUsers }}</span>
         </button>
         <button type="button" class="adm-tab-btn" onclick="switchAdTab('tab-elders', this)">
-            <span>🩺 Elder Care Profiles</span>
+            <span>Elder Care Profiles</span>
             <span class="adm-tab-badge">{{ $totalElders }}</span>
         </button>
         <button type="button" class="adm-tab-btn" onclick="switchAdTab('tab-activity', this)">
-            <span>📋 Live Care Activity</span>
+            <span>Sentiment & Caregiver Activity</span>
             <span class="adm-tab-badge">{{ $recentVisits->count() }}</span>
         </button>
     </div>
@@ -159,7 +169,8 @@
                         All Registered ({{ $totalUsers }})
                     </button>
                     <button type="button" class="adm-filter-pill" onclick="filterUsersTable('online', this)">
-                        🟢 Currently Logged In ({{ $loggedInCount ?? 1 }})
+                        <span class="session-dot" style="background:#16a34a;"></span>
+                        <span>Currently Logged In ({{ $loggedInCount ?? 1 }})</span>
                     </button>
                     <button type="button" class="adm-filter-pill" onclick="filterUsersTable('family', this)">
                         Family Members ({{ $totalFamilies }})
@@ -266,7 +277,7 @@
                                                 data-can-delete="{{ (int) $user->id !== (int) auth()->id() ? '1' : '0' }}"
                                                 data-delete-url="{{ route('admin.users.delete', $user->id, false) }}"
                                                 onclick="openViewUserModal(this)">
-                                            👁️ View
+                                            View
                                         </button>
 
                                         @if((int) $user->id !== (int) auth()->id())
@@ -274,7 +285,7 @@
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn-action btn-delete">
-                                                    🗑️ Delete
+                                                    Delete
                                                 </button>
                                             </form>
                                         @else
@@ -360,14 +371,14 @@
                                 <td style="text-align:right;">
                                     <div style="display:inline-flex; gap:6px; align-items:center;">
                                         <a href="{{ route('elder.show', $elder->id, false) }}" class="btn-action btn-view" title="View Complete Elder Profile">
-                                            👁️ View
+                                            View
                                         </a>
 
                                         <form method="POST" action="{{ route('admin.elders.delete', $elder->id, false) }}" style="display:inline;" onsubmit="return confirm('Are you sure you want to permanently delete the elder profile for {{ addslashes($elder->full_name) }}?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn-action btn-delete">
-                                                🗑️ Delete
+                                                Delete
                                             </button>
                                         </form>
                                     </div>
@@ -384,42 +395,109 @@
         </div>
     </div>
 
-    <!-- TAB 3: LIVE ACTIVITY FEED -->
+    <!-- TAB 3: PRIVACY-PROTECTED SENTIMENT & CAREGIVER ACTIVITY -->
     <div id="tab-activity" class="adm-tab-pane" style="display:none;">
         <div class="adm-card">
             <div class="adm-card-head">
                 <div>
-                    <h2 class="adm-card-title">Live Care Activity Feed</h2>
-                    <span style="font-size:12px; color:#64748b;">Chronological clinical log submissions and VADER sentiment classifications</span>
+                    <h2 class="adm-card-title">Platform Sentiment Analytics & Caregiver Submissions</h2>
+                    <span style="font-size:12px; color:#64748b;">Aggregate VADER classification metrics and caregiver submission logs (note text redacted for patient privacy)</span>
                 </div>
-                <span style="font-size:10px; font-weight:800; background:#dcfce7; color:#15803d; padding:3px 10px; border-radius:9999px;">SYSTEM ACTIVE</span>
+                <a href="{{ route('sentiment.index', [], false) }}" class="btn-action btn-view">
+                    Open Full Sentiment Analytics
+                </a>
             </div>
 
-            <div class="adm-feed-list" style="display:flex; flex-direction:column; gap:12px;">
-                @forelse($recentVisits as $visit)
-                    <div style="display:flex; gap:14px; align-items:flex-start; padding:14px; background:#f8fafc; border-radius:12px; border:1px solid #f1f5f9;">
-                        <div style="width:38px; height:38px; border-radius:10px; display:grid; place-items:center; font-size:15px; flex-shrink:0; background:#e0f2fe; color:#0369a1;">
-                            📋
-                        </div>
-                        <div style="flex:1;">
-                            <strong style="font-size:13px; color:#0f172a; display:block;">{{ $visit->caregiver->name ?? 'Caregiver' }} logged visit for {{ $visit->elder->full_name ?? 'Elder' }}</strong>
-                            <p style="margin:4px 0 6px; font-size:12px; color:#64748b;">"{{ \Illuminate\Support\Str::limit($visit->visit_note ?? 'Routine care completed.', 120) }}"</p>
-                            @if($visit->sentimentResult)
-                                <span style="font-size:11px; font-weight:700; color: {{ $visit->sentimentResult->flagged ? '#b91c1c' : '#15803d' }};">
-                                    VADER: {{ ucfirst($visit->sentimentResult->classification) }} (Score: {{ $visit->sentimentResult->compound_score }})
-                                </span>
-                            @endif
-                            <small style="color:#94a3b8; font-size:11px; margin-left:8px;">{{ $visit->created_at ? $visit->created_at->diffForHumans() : 'Just now' }}</small>
-                        </div>
-                        @if($visit->elder)
-                            <a href="{{ route('elder.show', $visit->elder->id, false) }}" class="btn-action btn-view">
-                                👁️ View Elder
-                            </a>
-                        @endif
-                    </div>
-                @empty
-                    <p style="color:#94a3b8; font-size:13px; margin:0;">No care visits recorded recently.</p>
-                @endforelse
+            <!-- Aggregate Sentiment Counts -->
+            <div class="adm-kpi-grid" style="margin-bottom:22px;">
+                <div class="adm-kpi-card" style="background:#f8fafc;">
+                    <small>Total Notes Flagged</small>
+                    <strong style="color:#b91c1c;">{{ $flaggedNotesCount ?? 0 }}</strong>
+                    <p style="color:#64748b;">Triggered negative sentiment alert</p>
+                </div>
+                <div class="adm-kpi-card" style="background:#f8fafc;">
+                    <small>Positive Classifications</small>
+                    <strong style="color:#15803d;">{{ $positiveNotesCount ?? 0 }}</strong>
+                    <p style="color:#15803d;">Compound score &ge; 0.05</p>
+                </div>
+                <div class="adm-kpi-card" style="background:#f8fafc;">
+                    <small>Neutral Classifications</small>
+                    <strong style="color:#334155;">{{ $neutralNotesCount ?? 0 }}</strong>
+                    <p style="color:#64748b;">Compound between -0.05 and 0.05</p>
+                </div>
+                <div class="adm-kpi-card" style="background:#f8fafc;">
+                    <small>Negative Classifications</small>
+                    <strong style="color:#b91c1c;">{{ $negativeNotesCount ?? 0 }}</strong>
+                    <p style="color:#b91c1c;">Compound score &le; -0.05</p>
+                </div>
+            </div>
+
+            <div style="overflow-x:auto;">
+                <table class="adm-table">
+                    <thead>
+                        <tr>
+                            <th>Visit Date</th>
+                            <th>Submitted By Caregiver</th>
+                            <th>Elder Patient</th>
+                            <th>VADER Classification</th>
+                            <th>Compound Score</th>
+                            <th>Alert Flag</th>
+                            <th>Note Content (Privacy Policy)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($recentVisits as $visit)
+                            @php
+                                $sr = $visit->sentimentResult;
+                                $cls = $sr->classification ?? 'neutral';
+                            @endphp
+                            <tr>
+                                <td>
+                                    <span style="font-size:12px; color:#334155; font-weight:600;">
+                                        {{ $visit->visit_date ? \Carbon\Carbon::parse($visit->visit_date)->format('M d, Y') : ($visit->created_at ? $visit->created_at->format('M d, Y') : '—') }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <strong style="color:#0f172a; display:block;">{{ $visit->caregiver->name ?? 'Assigned Caregiver' }}</strong>
+                                    <span style="font-size:11px; color:#64748b;">{{ $visit->caregiver->email ?? '' }}</span>
+                                </td>
+                                <td>
+                                    <strong style="color:#1e293b;">{{ $visit->elder->full_name ?? 'Elder Patient' }}</strong>
+                                </td>
+                                <td>
+                                    @if($sr)
+                                        <span class="adm-sent-badge sent-{{ $cls }}">
+                                            {{ ucfirst($cls) }}
+                                        </span>
+                                    @else
+                                        <span class="adm-sent-badge sent-neutral">Unanalyzed</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <strong style="font-family:monospace; font-size:12.5px; color:#0f172a;">
+                                        {{ $sr ? number_format((float) $sr->compound_score, 4) : '0.0000' }}
+                                    </strong>
+                                </td>
+                                <td>
+                                    @if($sr && $sr->flagged)
+                                        <span class="adm-sent-badge sent-negative">Flagged</span>
+                                    @else
+                                        <span class="adm-sent-badge sent-neutral">Not Flagged</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <span class="adm-privacy-pill">
+                                        Protected clinical note (Hidden for patient privacy)
+                                    </span>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" style="text-align:center; padding:32px; color:#94a3b8;">No care visit submissions recorded yet.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
@@ -474,7 +552,7 @@
                 @csrf
                 @method('DELETE')
                 <button type="submit" id="btnModalDeleteUser" class="btn-action btn-delete" style="padding:8px 14px;">
-                    🗑️ Delete User Profile
+                    Delete User Profile
                 </button>
             </form>
             <button type="button" class="btn-action btn-neutral" style="padding:8px 16px;" onclick="closeModal('modalViewUser')">

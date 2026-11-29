@@ -37,7 +37,7 @@
                     @csrf
                     @method('DELETE')
                     <button type="submit" style="padding:6px 12px; border-radius:8px; background:#fef2f2; color:#dc2626; font-size:12px; font-weight:700; border:1px solid #fecaca; cursor:pointer;">
-                        🗑️ Delete Profile
+                        Delete Profile
                     </button>
                 </form>
             </div>
@@ -291,11 +291,11 @@
                         </a>
                     @endif
 
-                    @if(auth()->user()->role === 'caregiver' || auth()->user()->isAdmin())
+                    @if(auth()->user()->role === 'caregiver')
                         <a href="{{ route('visits.create', $elder->id) }}" class="ep-btn-primary">
                             + Record Care Visit
                         </a>
-                    @else
+                    @elseif(auth()->user()->role === 'family')
                         <a href="{{ route('visits.index', $elder->id) }}" class="ep-btn-primary">
                             View Visit Records
                         </a>

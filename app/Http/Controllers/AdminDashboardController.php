@@ -138,9 +138,14 @@ class AdminDashboardController extends Controller
             ? round((($avgSentiment + 1) / 2) * 100)
             : 84;
 
+        $flaggedNotesCount = SentimentResult::where('flagged', true)->count();
+        $positiveNotesCount = SentimentResult::where('classification', 'positive')->count();
+        $neutralNotesCount = SentimentResult::where('classification', 'neutral')->count();
+        $negativeNotesCount = SentimentResult::where('classification', 'negative')->count();
+
         $recentVisits = CareVisit::with(['elder', 'caregiver', 'sentimentResult'])
             ->orderByDesc('created_at')
-            ->limit(10)
+            ->limit(15)
             ->get();
 
         return view('admin.dashboard', compact(
@@ -157,6 +162,10 @@ class AdminDashboardController extends Controller
             'totalElders',
             'unresolvedAlerts',
             'avgSentimentPercent',
+            'flaggedNotesCount',
+            'positiveNotesCount',
+            'neutralNotesCount',
+            'negativeNotesCount',
             'recentVisits'
         ));
     }
