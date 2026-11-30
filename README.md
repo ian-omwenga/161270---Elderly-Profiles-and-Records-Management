@@ -1,4 +1,4 @@
-# ElderCare: Home-Based Elderly Care Records & VADER Sentiment Monitoring Platform
+# ElderCare: A Home-Based Elderly Care Profile & VADER Sentiment Monitoring Platform
 
 ElderCare is a web-based health records and clinical observation monitoring platform built for home-based elderly care. The system connects **Family Members**, **Professional Caregivers**, and **System Administrators** in a role-based workflow while integrating **NLTK VADER (Valence Aware Dictionary and Sentiment Reasoner)** sentiment analysis to evaluate unstructured caregiver visit notes, detect negative health or behavioral signals, and trigger timely family alerts.
 
