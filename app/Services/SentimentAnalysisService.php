@@ -9,9 +9,7 @@ use Illuminate\Support\Facades\Log;
 
 class SentimentAnalysisService
 {
-    /**
-     * High-priority clinical phrases that always warrant family notification.
-     */
+    /* Clinical keywords that trigger an immediate family alert */
     protected array $clinicalAlertKeywords = [
         'refused medication',
         'refused meds',
@@ -35,10 +33,7 @@ class SentimentAnalysisService
         'wished she were dead',
     ];
 
-    /**
-     * Built-in VADER valence dictionary for local PHP scoring whenever the Python service is unreachable.
-     * Values match standard NLTK VADER lexicon word valences (-4.0 to +4.0).
-     */
+    /* Local VADER word valence dictionary (-4.0 to +4.0) */
     protected array $vaderLexicon = [
         // Negative clinical and emotional tokens
         'suicidal' => -3.5,
@@ -243,9 +238,7 @@ class SentimentAnalysisService
         return $this->scoreWithLocalVaderLexicon($note, $foundKeywords);
     }
 
-    /**
-     * Authentic PHP VADER polarity calculation when the external Python microservice is offline.
-     */
+    /* Calculate VADER polarity locally when the Python service is offline */
     public function scoreWithLocalVaderLexicon(string $note, array $foundKeywords = []): array
     {
         $tokens = preg_split('/[^a-zA-Z0-9\']+/', strtolower($note), -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -352,10 +345,7 @@ class SentimentAnalysisService
         ];
     }
 
-    /**
-     * Ensure all CareVisit records (or those for a specific caregiver) have accurate VADER polarity scores,
-     * automatically recalculating any placeholder 0.0 fallback rows.
-     */
+    /* Ensure visit notes have calculated VADER sentiment scores */
     public function ensureVisitsScored(?int $caregiverId = null): void
     {
         $query = CareVisit::with('sentimentResult');

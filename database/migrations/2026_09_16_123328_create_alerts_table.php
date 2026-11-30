@@ -6,9 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
+    /* Run migration */
     public function up(): void
     {
         Schema::create('alerts', function (Blueprint $table) {
@@ -30,9 +28,7 @@ return new class extends Migration
 });
     }
 
-    /**
-     * Reverse the migrations.
-     */
+    /* Roll back migration */
     public function down(): void
     {
         Schema::dropIfExists('alerts');

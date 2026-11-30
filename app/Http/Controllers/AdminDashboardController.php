@@ -18,18 +18,13 @@ class AdminDashboardController extends Controller
 {
     private function checkAdmin(): void
     {
-        /** @var \App\Models\User|null $user */
         $user = Auth::user();
         if (!$user || $user->role !== 'admin') {
             abort(403, 'Unauthorized access to administrator actions.');
         }
     }
 
-    /**
-     * Detect currently logged-in users from active Laravel session storage (file or database).
-     *
-     * @return array{ids: array<int, int>, last_active: array<int, string>}
-     */
+    /* Check active file or database sessions to identify logged-in users */
     private function getLoggedInUsersData(): array
     {
         $loggedInIds = [];

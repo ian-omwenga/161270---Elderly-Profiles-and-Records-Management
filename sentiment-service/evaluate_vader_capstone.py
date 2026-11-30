@@ -1,18 +1,4 @@
-"""
-ElderCare Capstone Project - Chapter 5: System Implementation & Testing
-VADER Sentiment Analysis Evaluation Script
-
-This script evaluates the pre-trained NLTK VADER sentiment model on the
-caregiver notes dataset (caregiver_notes_dataset.csv) to validate its
-clinical alerting capabilities for home-based elder care monitoring.
-
-Evaluations performed:
-1. Target Binarization: true_label == 'negative' -> 1 (At-Risk/Alert), others -> 0
-2. ROC-AUC Calculation & ROC Curve Plotting (saved to vader_roc_curve.png)
-3. Threshold Sensitivity Analysis (-0.05, -0.20, -0.50)
-4. Lexicon Impact Analysis & Horizontal Bar Chart (saved to vader_word_impact.png)
-5. Comprehensive 3-Class Classification Report (positive, neutral, negative)
-"""
+# VADER sentiment evaluation script for caregiver notes dataset
 
 import os
 import sys
@@ -104,12 +90,8 @@ def classify_vader_3class(compound: float, neg_th: float = -0.05, pos_th: float 
     return "neutral"
 
 
+# Compute ROC-AUC and save ROC curve plot
 def run_roc_auc_evaluation(df: pd.DataFrame, output_image: str = "vader_roc_curve.png"):
-    """
-    1. Binarize Target: true_label == 'negative' -> 1 (At-Risk/Alert), others -> 0
-    2. Compute ROC-AUC using inverted VADER compound score (-1 * compound_score)
-    3. Plot and save high-resolution ROC Curve.
-    """
     print("[2/5] Running ROC-AUC Evaluation on At-Risk / Negative Observations...")
     
     # Binarize Target
@@ -159,11 +141,8 @@ def run_roc_auc_evaluation(df: pd.DataFrame, output_image: str = "vader_roc_curv
     return auc_score
 
 
+# Compare precision, recall, and F1 across negative thresholds
 def run_threshold_sensitivity_analysis(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Evaluate how changing the negative classification threshold from -0.05 to -0.20 and -0.50
-    impacts Precision, Recall, and F1-score for the 'negative' class.
-    """
     print("[3/5] Performing Threshold Sensitivity Analysis for 'negative' class...")
     thresholds = [-0.05, -0.20, -0.50]
     y_true = df["is_negative"]
@@ -201,12 +180,8 @@ def run_threshold_sensitivity_analysis(df: pd.DataFrame) -> pd.DataFrame:
     return sensitivity_df
 
 
+# Identify top negative words contributing to VADER polarity scores
 def run_lexicon_impact_analysis(df: pd.DataFrame, output_image: str = "vader_word_impact.png"):
-    """
-    Identify specific words in the dataset's negative notes that contributed the most
-    to the negative sentiment scores by cross-referencing with the VADER lexicon.
-    Plot a clean horizontal bar chart of the Top 10 most impactful negative words.
-    """
     print("[4/5] Running Lexicon Impact Analysis on Negative Clinical Notes...")
     
     # Filter for notes that are labeled negative
@@ -285,11 +260,8 @@ def run_lexicon_impact_analysis(df: pd.DataFrame, output_image: str = "vader_wor
     return impact_table
 
 
+# Print 3-class classification metrics
 def run_classification_report(df: pd.DataFrame):
-    """
-    Print the standard 3-class classification report (precision, recall, f1)
-    for positive, neutral, and negative classes.
-    """
     print("[5/5] Generating Standard 3-Class Classification Report...")
     labels = ["negative", "neutral", "positive"]
     

@@ -14,7 +14,7 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        // Role-based redirection if accessing the generic dashboard route
+        /* Redirect user to their role-specific dashboard */
         if ($user->role === 'caregiver') {
             return redirect()->route('caregiver.dashboard');
         }
@@ -22,11 +22,7 @@ class DashboardController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Fetch family elders
-        |--------------------------------------------------------------------------
-        */
+        /* Fetch elder profiles belonging to this family member */
         $allFamilyElders = ElderProfile::where('created_by', $user->id)->get();
 
         if ($allFamilyElders->isEmpty()) {
@@ -39,32 +35,20 @@ class DashboardController extends Controller
         $elder = $allFamilyElders->firstWhere('id', (int) $selectedId) ?? $allFamilyElders->first();
         $elder->load(['medicationList', 'allergyList', 'assignedCaregiver']);
 
-        /*
-        |--------------------------------------------------------------------------
-        | Latest care visit
-        |--------------------------------------------------------------------------
-        */
+        /* Most recent care visit */
         $latestVisit = CareVisit::where('elder_id', $elder->id)
             ->with(['caregiver', 'sentimentResult'])
             ->orderByDesc('visit_date')
             ->first();
 
-        /*
-        |--------------------------------------------------------------------------
-        | Recent care visits
-        |--------------------------------------------------------------------------
-        */
+        /* Recent care visit history */
         $recentVisits = CareVisit::where('elder_id', $elder->id)
             ->with(['caregiver', 'sentimentResult'])
             ->orderByDesc('visit_date')
             ->limit(5)
             ->get();
 
-        /*
-        |--------------------------------------------------------------------------
-        | Health trend data
-        |--------------------------------------------------------------------------
-        */
+        /* Health trend scores across visits */
         $healthTrends = CareVisit::where('elder_id', $elder->id)
             ->orderBy('visit_date')
             ->limit(10)
@@ -75,11 +59,7 @@ class DashboardController extends Controller
                 'pain_level',
             ]);
 
-        /*
-        |--------------------------------------------------------------------------
-        | Active alerts for this family
-        |--------------------------------------------------------------------------
-        */
+        /* Unread alerts for this family account */
         $alerts = DB::table('alerts')
             ->where('family_user_id', $user->id)
             ->where('is_read', false)
@@ -87,11 +67,7 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        /*
-        |--------------------------------------------------------------------------
-        | Medication adherence calculation
-        |--------------------------------------------------------------------------
-        */
+        /* Calculate medication adherence percentage */
         $medicationTotal = CareVisit::where('elder_id', $elder->id)->count();
         $medicationTaken = CareVisit::where('elder_id', $elder->id)
             ->where('medication_taken', true)
@@ -101,11 +77,7 @@ class DashboardController extends Controller
             ? round(($medicationTaken / $medicationTotal) * 100)
             : null;
 
-        /*
-        |--------------------------------------------------------------------------
-        | Health metrics (actual keyed-in values from caregiver visit)
-        |--------------------------------------------------------------------------
-        */
+        /* Latest recorded health scores */
         $latestMood = $latestVisit?->mood_score;
         $latestAppetite = $latestVisit?->appetite_score;
         $latestPain = $latestVisit?->pain_level;

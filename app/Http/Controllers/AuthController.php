@@ -47,9 +47,8 @@ class AuthController extends Controller
 
     public function showLogin()
     {
-        // If already logged in, redirect straight to their respective interface
+        /* Redirect authenticated users to their role dashboard */
         if (Auth::check()) {
-            /** @var User $user */
             $user = Auth::user();
             if ($user->role === 'caregiver') {
                 return redirect()->route('caregiver.dashboard');

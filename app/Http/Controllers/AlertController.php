@@ -7,13 +7,10 @@ use Illuminate\Support\Facades\Auth;
 
 class AlertController extends Controller
 {
-    /**
-     * Mark an alert as read.
-     */
+    /* Mark alert as read */
     public function markAsRead(Alert $alert)
     {
-        // Make sure this alert belongs to the
-        // currently logged-in family user.
+        /* Verify alert belongs to current family user */
         if ($alert->family_user_id !== Auth::id()) {
             abort(403);
         }

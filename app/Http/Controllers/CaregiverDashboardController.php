@@ -11,13 +11,12 @@ class CaregiverDashboardController extends Controller
 {
     public function index()
     {
-        /** @var \App\Models\User $caregiver */
         $caregiver = Auth::user();
 
-        // Ensure all notes issued by this caregiver have accurate VADER polarity scores
+        /* Ensure all notes by this caregiver have VADER polarity scores */
         app(SentimentAnalysisService::class)->ensureVisitsScored($caregiver->id);
 
-        // Elders assigned specifically to this caregiver ONLY
+        /* Load elders assigned to this caregiver */
         $query = ElderProfile::with(['medicationList', 'allergyList']);
 
         if ($caregiver->role !== 'admin') {

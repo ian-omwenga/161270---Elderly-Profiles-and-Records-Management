@@ -12,14 +12,12 @@ use Illuminate\Support\Facades\Storage;
 
 class ElderProfileController extends Controller
 {
-    /**
-     * Display a dedicated elder profile interface (Figure 4.9).
-     */
+    /* Display elder profile details */
     public function show(ElderProfile $elder)
     {
         $user = Auth::user();
 
-        // Access check: Family who created, assigned caregiver, or admin
+        /* Verify access for family creator, assigned caregiver, or admin */
         if ($user->role === 'family' && (int) $elder->created_by !== (int) $user->id) {
             abort(403, 'Unauthorized access to elder profile.');
         }
@@ -39,15 +37,13 @@ class ElderProfileController extends Controller
         return view('elder-profiles.show', compact('elder'));
     }
 
-    /**
-     * Serve the elder profile photo reliably across all ports and environments.
-     */
+    /* Stream elder profile photo */
     public function photo(ElderProfile $elder)
     {
         if (!empty($elder->photo_path)) {
             $path = str_replace('\\', '/', $elder->photo_path);
 
-            // Locate file across public disk, storage path, or public storage
+            /* Locate photo file in storage or public directory */
             $fullPath = null;
             if (Storage::disk('public')->exists($path)) {
                 $fullPath = Storage::disk('public')->path($path);
@@ -84,18 +80,14 @@ class ElderProfileController extends Controller
         abort(404);
     }
 
-    /**
-     * Show the elder profile creation form.
-     */
+    /* Show elder profile creation form */
     public function create()
     {
         $caregivers = User::where('role', 'caregiver')->get();
         return view('elder-profiles.create', compact('caregivers'));
     }
 
-    /**
-     * Store a newly created elder profile.
-     */
+    /* Save a new elder profile */
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -202,12 +194,9 @@ class ElderProfileController extends Controller
             ->with('status', 'Elder care profile created successfully.');
     }
 
-    /**
-     * Show the elder profile edit form.
-     */
+    /* Show elder profile edit form */
     public function edit(ElderProfile $elder)
     {
-        /** @var \App\Models\User $user */
         $user = Auth::user();
         if ($user->role !== 'family' || (int) $elder->created_by !== (int) $user->id) {
             abort(403, 'Only the family member who created this profile can edit it.');
@@ -219,12 +208,9 @@ class ElderProfileController extends Controller
         return view('elder-profiles.edit', compact('elder', 'caregivers'));
     }
 
-    /**
-     * Update an existing elder profile.
-     */
+    /* Update existing elder profile */
     public function update(Request $request, ElderProfile $elder)
     {
-        /** @var \App\Models\User $user */
         $user = Auth::user();
         if ($user->role !== 'family' || (int) $elder->created_by !== (int) $user->id) {
             abort(403, 'Only the family member who created this profile can update it.');

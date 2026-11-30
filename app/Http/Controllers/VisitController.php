@@ -34,9 +34,7 @@ class VisitController extends Controller
         return view('visits.index', compact('elder', 'visits'));
     }
 
-    /**
-     * Show the Caregiver Visit Entry form (Figure 4.10).
-     */
+    /* Show caregiver visit recording form */
     public function create(ElderProfile $elder)
     {
         $user = Auth::user();
@@ -54,9 +52,7 @@ class VisitController extends Controller
         return view('visits.create', compact('elder'));
     }
 
-    /**
-     * Store a newly submitted caregiver visit and run VADER sentiment analysis.
-     */
+    /* Save caregiver visit and analyze notes with VADER */
     public function store(Request $request, ElderProfile $elder)
     {
         $user = Auth::user();
